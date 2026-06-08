@@ -13,7 +13,10 @@ module.exports = {
     update: "update.js",
     torch: "torch.js",
 
-    // MULTIPLE START VARIANTS
+    // REQUIRED FOR PINOKIO V3
+    start: "start_en.js",
+
+    // OPTIONAL VARIANTS
     start_en: "start_en.js",
     start_jp: "start_jp.js",
     start_cpu: "start_cpu.js",
