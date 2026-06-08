@@ -1,14 +1,6 @@
-module.exports = {
-  run: [{
-    method: "shell.run",
-    params: {
-      message: "git pull"
-    }
-  }, {
-    method: "shell.run",
-    params: {
-      path: "app",
-      message: "git pull"
-    }
-  }]
-}
+const path = require("path");
+
+module.exports = async ({ run }) => {
+  const appDir = path.join(__dirname, "app");
+  await run("git", ["pull"], { cwd: appDir });
+};

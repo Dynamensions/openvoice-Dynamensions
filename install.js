@@ -1,79 +1,36 @@
-module.exports = {
-  run: [
-    // Edit this step to customize the git repository to use
-    {
-      method: "shell.run",
-      params: {
-        env: {
-          "GIT_CLONE_PROTECTION_ACTIVE": "false"
-        },
-        message: [
-          //"git clone https://huggingface.co/spaces/cocktailpeanut/ov2 app",
-          "git lfs install",
-          "git clone https://github.com/cocktailpeanut/ov2 app",
-        ]
-      }
-    },
-    {
-      method: "shell.run",
-      params: {
-        path: "app",
-        env: {
-          "GIT_CLONE_PROTECTION_ACTIVE": "false"
-        },
-        message: [
-          "git lfs install",
-          "git clone --depth 1 https://huggingface.co/cocktailpeanut/ov2 checkpoints"
-        ]
-      }
-    },
-    // Delete this step if your project does not use torch
-    {
-      method: "script.start",
-      params: {
-        uri: "torch.js",
-        params: {
-          venv: "env",                // Edit this to customize the venv folder path
-          path: "app",                // Edit this to customize the path to start the shell from
-          // xformers: true   // uncomment this line if your project requires xformers
-        }
-      }
-    },
-    // Edit this step with your custom install commands
-    {
-      method: "shell.run",
-      params: {
-        venv: "env",                // Edit this to customize the venv folder path
-        path: "app",                // Edit this to customize the path to start the shell from
-        message: [
-          "{{platform === 'darwin' ? 'brew install mecab' : null}}",
-          "uv pip install setuptools==65.5.0 gradio==3.50.2 devicetorch",
-          //"pip install git+https://github.com/myshell-ai/OpenVoice.git",
+const path = require("path");
 
-          // Need whisper-timestamped 1.15.4 for fixing:
-          // [ERROR] Get target tone color error Unexpected situation: missing snakers4_silero-vad_master 
-          "uv pip install git+https://github.com/peanutcocktail/OpenVoice.git",
-          "uv pip install git+https://github.com/peanutcocktail/MeloTTS.git",
-          "python -m unidic download",
-          // 1. nltk must be pinned to 3.8.1 because this model uses the pickle format, which is not allowed in 3.9+
-          // 2. Need whisper-timestamped 1.15.4 for fixing:
-          // [ERROR] Get target tone color error Unexpected situation: missing snakers4_silero-vad_master 
-          "uv pip install whisper-timestamped==1.15.4 nltk==3.8.1",
-        ]
-      }
-    },
-    //  Uncomment this step to add automatic venv deduplication (Experimental)
-    //  {
-    //    method: "fs.link",
-    //    params: {
-    //      venv: "app/env"
-    //    }
-    //  },
-    {
-      method: "notify",
-      params: {
-        html: "Click the 'start' tab to get started!"
-      }
-    }
-  ]
-}
+module.exports = async ({ run }) => {
+  const appDir = path.join(__dirname, "app");
+  const py = "python";
+
+  // Create venv
+  await run(py, ["-m", "venv", "env"], { cwd: appDir });
+
+  const pip = path.join("env", "Scripts", "pip.exe");
+
+  // Upgrade pip
+  await run(pip, ["install", "--upgrade", "pip"], { cwd: appDir });
+
+  // Core web stack
+  await run(pip, ["install", "fastapi==0.106.0", "uvicorn==0.49.0"], { cwd: appDir });
+  await run(pip, ["install", "gradio==3.41.2", "starlette==0.27.0", "jinja2==3.1.2"], { cwd: appDir });
+
+  // Core libs
+  await run(pip, ["install", "numpy==1.26.4", "rich==13.8.0", "pydub==0.25.1"], { cwd: appDir });
+
+  // HF + transformers
+  await run(pip, ["install", "huggingface-hub==0.21.4", "transformers==4.27.4"], { cwd: appDir });
+
+  // Torch (CUDA 12.1; adjust if needed)
+  await run(pip, ["install", "torch", "torchaudio", "--index-url", "https://download.pytorch.org/whl/cu121"], { cwd: appDir });
+
+  // TTS stack
+  await run(pip, ["install", "melo-tts", "wavmark"], { cwd: appDir });
+
+  // WhisperX (no deps)
+  await run(pip, ["install", "--no-deps", "git+https://github.com/m-bain/whisperX.git"], { cwd: appDir });
+
+  // Audio utils
+  await run(pip, ["install", "soundfile"], { cwd: appDir });
+};
